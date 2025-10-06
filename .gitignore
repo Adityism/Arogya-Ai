@@ -1,0 +1,38 @@
+# Node modules
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment variables
+.env
+.env.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+
+# API keys and secrets
+src/firebase.js
+src/context/AuthContext.jsx
+
+# Misc
+*.log
+
+# Coverage
+coverage/
+
+# Others
+*.tgz
+
