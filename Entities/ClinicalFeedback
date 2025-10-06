@@ -1,0 +1,34 @@
+{
+  "name": "ClinicalFeedback",
+  "type": "object",
+  "properties": {
+    "assessment_id": {
+      "type": "string",
+      "description": "Reference to assessment"
+    },
+    "clinician_email": {
+      "type": "string",
+      "description": "Email of reviewing clinician"
+    },
+    "final_diagnosis": {
+      "type": "string",
+      "description": "Clinician's final diagnosis"
+    },
+    "accuracy_rating": {
+      "type": "number",
+      "description": "How accurate was AI prediction (1-5)"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Additional clinical notes"
+    },
+    "improvement_suggestions": {
+      "type": "string",
+      "description": "Suggestions for model improvement"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "final_diagnosis"
+  ]
+}

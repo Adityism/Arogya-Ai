@@ -1,0 +1,135 @@
+{
+  "name": "Assessment",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "ID of the user who created this assessment"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "in_progress",
+        "completed",
+        "reviewed"
+      ],
+      "default": "in_progress"
+    },
+    "symptom_photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "URLs of symptom photos"
+    },
+    "lab_report_photos": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "URLs of lab report photos"
+    },
+    "voice_recording_url": {
+      "type": "string",
+      "description": "URL of voice recording"
+    },
+    "voice_transcript": {
+      "type": "string",
+      "description": "Transcribed text from voice recording"
+    },
+    "text_symptoms": {
+      "type": "string",
+      "description": "Text description of symptoms"
+    },
+    "checklist_answers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Adaptive checklist Q&A"
+    },
+    "ai_analysis": {
+      "type": "object",
+      "description": "AI analysis results",
+      "properties": {
+        "conditions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "probability": {
+                "type": "number"
+              },
+              "explanation": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "triage_level": {
+          "type": "string",
+          "enum": [
+            "urgent",
+            "see_doctor",
+            "monitor"
+          ]
+        },
+        "recommendations": {
+          "type": "string"
+        },
+        "confidence_score": {
+          "type": "number"
+        }
+      }
+    },
+    "nearby_doctors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "specialty": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "distance": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "clinician_reviewed": {
+      "type": "boolean",
+      "default": false
+    },
+    "clinician_notes": {
+      "type": "string"
+    },
+    "clinician_diagnosis": {
+      "type": "string"
+    },
+    "flagged_for_followup": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": []
+}
