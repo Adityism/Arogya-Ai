@@ -18,7 +18,8 @@ export function SidebarMenu({ children, ...props }) {
   return <nav {...props}>{children}</nav>;
 }
 export function SidebarMenuButton({ children, ...props }) {
-  return <button {...props}>{children}</button>;
+  const { asChild, ...rest } = props;
+  return <button {...rest}>{children}</button>;
 }
 export function SidebarMenuItem({ children, ...props }) {
   return <div {...props}>{children}</div>;
@@ -33,6 +34,7 @@ export function SidebarProvider({ children }) {
   return <>{children}</>;
 }
 export function SidebarTrigger({ children, ...props }) {
-  return <button {...props}>{children}</button>;
+  const { asChild, ...rest } = props;
+  return <button {...rest}>{children}</button>;
 }
 export default Sidebar;

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import { Activity, FileText, AlertCircle, CheckCircle, Clock, ArrowRight, Shield, Sparkles } from "lucide-react";
+import { Heart } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -74,20 +75,35 @@ export default function Home() {
             </div>
             <h1 className="text-5xl md:text-6xl font-bold text-gray-900 leading-tight">
               Your Health,<br />
-              <span className="text-blue-600">Simplified</span>
+              <span className="bg-gradient-to-r from-blue-600 to-green-500 bg-clip-text text-transparent">Simplified</span>
             </h1>
             <p className="text-xl text-gray-600 leading-relaxed">
-              Get instant pre-diagnosis insights with our AI assistant. Share symptoms through photos, voice, or text, and connect with local healthcare providers.
+              Get instant AI-powered pre-diagnosis insights. Share symptoms through photos, voice, or text, and connect with local healthcare providers.
             </p>
             <div className="flex gap-4 pt-4">
               <Link to="/newassessment">
                 <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-200 px-8 py-6 text-lg rounded-2xl">
-                  Start Assessment <ArrowRight className="w-5 h-5 ml-2" />
+                  Start Free Assessment <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
               <Button size="lg" variant="outline" className="px-8 py-6 text-lg rounded-2xl border-2">
-                Learn More
+                How It Works
               </Button>
+            </div>
+            {/* Stats Row */}
+            <div className="flex gap-10 pt-8">
+              <div className="text-center">
+                <div className="text-2xl font-bold text-gray-900">10k+</div>
+                <div className="text-sm text-gray-500">Assessments</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-gray-900">95%</div>
+                <div className="text-sm text-gray-500">Accuracy</div>
+              </div>
+              <div className="text-center">
+                <div className="text-2xl font-bold text-gray-900">24/7</div>
+                <div className="text-sm text-gray-500">Available</div>
+              </div>
             </div>
           </div>
           {/* Illustration */}
@@ -95,7 +111,7 @@ export default function Home() {
             <div className="relative w-full aspect-square max-w-md mx-auto">
               <div className="absolute inset-0 bg-gradient-to-br from-blue-100/50 to-green-100/50 rounded-full"></div>
               <div className="absolute inset-0 flex items-center justify-center">
-                <img src="/doctor-hero.png" alt="AI Doctor Assistant" className="w-4/5 max-w-xs md:max-w-md lg:max-w-lg aspect-square object-contain drop-shadow-2xl mx-auto" />
+                <img src="/doctor.gif" alt="AI Doctor Assistant" className="w-4/5 max-w-xs md:max-w-md lg:max-w-lg aspect-square object-contain drop-shadow-2xl mx-auto" />
               </div>
               {/* Floating icons */}
               <motion.div 
@@ -103,7 +119,7 @@ export default function Home() {
                 transition={{ duration: 3, repeat: Infinity }}
                 className="absolute top-10 right-10 bg-white p-4 rounded-2xl shadow-xl"
               >
-                <Activity className="w-8 h-8 text-blue-600" />
+                <Sparkles className="w-8 h-8 text-blue-600" />
               </motion.div>
               <motion.div 
                 animate={{ y: [0, 10, 0] }}
@@ -112,47 +128,29 @@ export default function Home() {
               >
                 <CheckCircle className="w-8 h-8 text-green-600" />
               </motion.div>
+              <motion.div 
+                animate={{ x: [0, 10, 0] }}
+                transition={{ duration: 3, repeat: Infinity, delay: 1 }}
+                className="absolute top-1/2 left-0 bg-white p-4 rounded-2xl shadow-xl"
+              >
+                <Activity className="w-8 h-8 text-amber-500" />
+              </motion.div>
+              <motion.div 
+                animate={{ x: [0, -10, 0] }}
+                transition={{ duration: 3, repeat: Infinity, delay: 1.5 }}
+                className="absolute bottom-0 right-1/2 bg-white p-4 rounded-2xl shadow-xl"
+              >
+                <Heart className="w-8 h-8 text-red-500" />
+              </motion.div>
             </div>
           </div>
         </div>
 
         {/* Medical Disclaimer */}
-        <Alert className="border-amber-200 bg-amber-50/50 backdrop-blur-sm mb-8">
-          <AlertCircle className="h-5 w-5 text-amber-600" />
-          <AlertDescription className="text-amber-900 ml-2">
-            <strong className="font-semibold">Medical Disclaimer:</strong> Arogya AI provides informational pre-diagnosis only. Always consult qualified healthcare professionals for medical advice.
-          </AlertDescription>
-        </Alert>
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-          <Card className="border-none shadow-sm hover:shadow-md transition-all duration-300 bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-8 flex flex-col items-center">
-              <div className="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center mb-2">
-                <FileText className="w-7 h-7 text-blue-600" />
-              </div>
-              <div className="text-3xl font-bold text-gray-900">{assessments.length}</div>
-              <div className="text-sm text-gray-600 mt-1">Total Assessments</div>
-            </CardContent>
-          </Card>
-          <Card className="border-none shadow-sm hover:shadow-md transition-all duration-300 bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-8 flex flex-col items-center">
-              <div className="w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center mb-2">
-                <CheckCircle className="w-7 h-7 text-green-600" />
-              </div>
-              <div className="text-3xl font-bold text-gray-900">{recentCompletedAssessments.length}</div>
-              <div className="text-sm text-gray-600 mt-1">Completed</div>
-            </CardContent>
-          </Card>
-          <Card className="border-none shadow-sm hover:shadow-md transition-all duration-300 bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-8 flex flex-col items-center">
-              <div className="w-14 h-14 bg-amber-100 rounded-2xl flex items-center justify-center mb-2">
-                <Clock className="w-7 h-7 text-amber-600" />
-              </div>
-              <div className="text-3xl font-bold text-gray-900">{assessments.filter(a => a.status === 'in_progress').length}</div>
-              <div className="text-sm text-gray-600 mt-1">In Progress</div>
-            </CardContent>
-          </Card>
+        <div className="w-full bg-amber-50 border border-amber-200 rounded-lg p-4 mb-8 flex items-center">
+          <AlertCircle className="h-5 w-5 text-amber-600 mr-2" />
+          <span className="text-amber-900 font-semibold">Medical Disclaimer:</span>
+          <span className="ml-2 text-amber-900">Arogya AI provides informational pre-diagnosis only. Always consult qualified healthcare professionals for medical advice, diagnosis, and treatment.</span>
         </div>
 
         {/* Recent Assessments */}
