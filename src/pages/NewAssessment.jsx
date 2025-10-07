@@ -1,310 +1,258 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { createPageUrl } from "@/utils";
-import { User } from "@/entities/User";
-import { Assessment } from "@/entities/Assessment";
-import { UploadFile } from "@/integrations/Core";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Camera, Upload, Mic, Type, ArrowRight, X, AlertCircle } from "lucide-react";
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
+import { createPageUrl } from "../utils";
+import { Assessment } from "../entities/Assessment";
+import { analyzeWithGemini, getFinalAnalysis } from "../integrations/Core";
+import { Button } from "../components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card";
+import { Camera, Upload, Mic, Type, ArrowRight, X, AlertCircle, Loader2, Send } from "lucide-react";
+import { Alert, AlertDescription } from "../components/ui/alert";
+import { Textarea } from "../components/ui/textarea";
+import { Badge } from "../components/ui/badge";
+import { Input } from "../components/ui/input";
 import { motion } from "framer-motion";
+import { Progress } from "../components/ui/progress";
 
 import PhotoCapture from "../components/assessment/PhotoCapture.jsx";
 import VoiceRecorder from "../components/assessment/VoiceRecorder.jsx";
-import ImageQualityChecker from "../components/assessment/ImageQualityChecker.jsx";
 
 export default function NewAssessment() {
   const navigate = useNavigate();
-  const [inputMode, setInputMode] = useState(null);
+  const [step, setStep] = useState(1);
+  
+  // Step 1: Input collection
   const [symptomPhotos, setSymptomPhotos] = useState([]);
-  const [labReportPhotos, setLabReportPhotos] = useState([]);
   const [textSymptoms, setTextSymptoms] = useState('');
   const [voiceRecordingUrl, setVoiceRecordingUrl] = useState(null);
-  const [uploading, setUploading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const handlePhotoCapture = async (file, type) => {
-    setUploading(true);
+  // Step 2: AI-generated questions
+  const [analysis, setAnalysis] = useState(null);
+  const [answers, setAnswers] = useState(Array(10).fill(''));
+
+  const handlePhotoCapture = (file) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setSymptomPhotos(prev => [...prev, reader.result]);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removePhoto = (index) => {
+    setSymptomPhotos(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleInitialAnalysis = async () => {
+    setIsLoading(true);
     setError(null);
     try {
-      const { file_url } = await UploadFile({ file });
-      if (type === 'symptom') {
-        setSymptomPhotos(prev => [...prev, file_url]);
-      } else {
-        setLabReportPhotos(prev => [...prev, file_url]);
-      }
-    } catch (error) {
-      setError("Failed to upload photo. Please try again.");
+      const initialInput = {
+        text: textSymptoms,
+        image: symptomPhotos[0],
+        voice: voiceRecordingUrl,
+      };
+      const result = await analyzeWithGemini(initialInput);
+      setAnalysis(result);
+      setStep(2);
+    } catch (err) {
+      setError("Failed to analyze symptoms. Please try again.");
+      console.error(err);
     }
-    setUploading(false);
+    setIsLoading(false);
   };
 
-  const handleVoiceRecording = (audioUrl) => {
-    setVoiceRecordingUrl(audioUrl);
+  const handleAnswerChange = (index, value) => {
+    const newAnswers = [...answers];
+    newAnswers[index] = value;
+    setAnswers(newAnswers);
   };
 
-  const removePhoto = (url, type) => {
-    if (type === 'symptom') {
-      setSymptomPhotos(prev => prev.filter(p => p !== url));
-    } else {
-      setLabReportPhotos(prev => prev.filter(p => p !== url));
-    }
-  };
-
-  const handleContinue = async () => {
-    setUploading(true);
+  const handleSubmitAssessment = async () => {
+    setIsLoading(true);
     setError(null);
     try {
-      const user = await User.me();
-      
+      const questionsAndAnswers = analysis.follow_up_questions.map((q, i) => ({
+        question: q,
+        answer: answers[i],
+      }));
+
+      const finalAnalysis = await getFinalAnalysis(textSymptoms, questionsAndAnswers);
+
       const assessmentData = {
-        user_id: user.id,
-        status: 'in_progress',
+        status: 'completed',
         symptom_photos: symptomPhotos,
-        lab_report_photos: labReportPhotos,
         text_symptoms: textSymptoms,
         voice_recording_url: voiceRecordingUrl,
+        ai_analysis: finalAnalysis,
+        questions_and_answers: questionsAndAnswers,
+        created_date: new Date().toISOString(),
       };
 
       const assessment = await Assessment.create(assessmentData);
-      navigate(createPageUrl(`Checklist?id=${assessment.id}`));
-    } catch (error) {
-      setError("Failed to create assessment. Please try again.");
+      navigate(createPageUrl(`Results?id=${assessment.id}`));
+    } catch (err) {
+      setError("Failed to create final assessment. Please try again.");
+      console.error(err);
     }
-    setUploading(false);
+    setIsLoading(false);
   };
 
-  const hasAnyInput = symptomPhotos.length > 0 || labReportPhotos.length > 0 || 
-                      textSymptoms.trim() || voiceRecordingUrl;
+  const hasAnyInput = symptomPhotos.length > 0 || textSymptoms.trim() || voiceRecordingUrl;
 
-  const inputOptions = [
-    {
-      id: 'symptom_photo',
-      icon: Camera,
-      color: 'blue',
-      title: 'Photograph Symptom',
-      description: 'Capture visible symptoms',
-      content: () => (
-        <div className="space-y-4">
-          <PhotoCapture 
-            onCapture={(file) => handlePhotoCapture(file, 'symptom')}
-            disabled={uploading}
-          />
-          {symptomPhotos.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-gray-700">Captured ({symptomPhotos.length})</p>
-              <div className="grid grid-cols-2 gap-2">
-                {symptomPhotos.map((url, idx) => (
-                  <div key={idx} className="relative group">
-                    <img src={url} alt="Symptom" className="w-full h-24 object-cover rounded-xl border border-gray-200" />
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      className="absolute top-2 right-2 w-6 h-6 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-                      onClick={() => removePhoto(url, 'symptom')}
-                    >
-                      <X className="w-3 h-3" />
-                    </Button>
-                  </div>
-                ))}
+  const cardVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: (i) => ({
+      opacity: 1,
+      y: 0,
+      transition: {
+        delay: i * 0.1,
+        duration: 0.5,
+      },
+    }),
+  };
+
+  const renderStep1 = () => (
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="space-y-8"
+    >
+      <div className="text-center">
+        <h1 className="text-3xl font-bold text-gray-900">New Health Assessment</h1>
+        <p className="text-gray-600 mt-2">Describe your symptoms using one or more methods below.</p>
+      </div>
+
+      {error && (
+        <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>
+      )}
+
+      <div className="grid md:grid-cols-3 gap-6">
+        <motion.div custom={0} variants={cardVariants} initial="hidden" animate="visible">
+          <Card className="h-full rounded-xl shadow-md hover:shadow-lg transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+            <CardHeader className="text-center">
+              <div className="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mb-2">
+                <Camera className="w-8 h-8 text-blue-600"/>
               </div>
-            </div>
-          )}
-          <ImageQualityChecker photos={symptomPhotos} />
-        </div>
-      )
-    },
-    {
-      id: 'lab_photo',
-      icon: Upload,
-      color: 'green',
-      title: 'Upload Lab Report',
-      description: 'Share test results',
-      content: () => (
-        <div className="space-y-4">
-          <PhotoCapture 
-            onCapture={(file) => handlePhotoCapture(file, 'lab')}
-            disabled={uploading}
-            allowUpload={true}
-          />
-          {labReportPhotos.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium text-gray-700">Uploaded ({labReportPhotos.length})</p>
-              <div className="grid grid-cols-2 gap-2">
-                {labReportPhotos.map((url, idx) => (
-                  <div key={idx} className="relative group">
-                    <img src={url} alt="Lab Report" className="w-full h-24 object-cover rounded-xl border border-gray-200" />
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      className="absolute top-2 right-2 w-6 h-6 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
-                      onClick={() => removePhoto(url, 'lab')}
-                    >
-                      <X className="w-3 h-3" />
-                    </Button>
-                  </div>
-                ))}
+              <CardTitle>Photograph Symptom</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <PhotoCapture onCapture={handlePhotoCapture} disabled={isLoading} />
+              {symptomPhotos.length > 0 && (
+                <div className="mt-4 grid grid-cols-3 gap-2">
+                  {symptomPhotos.map((photo, index) => (
+                    <div key={index} className="relative group">
+                      <img src={photo} alt={`Symptom ${index + 1}`} className="w-full h-20 object-cover rounded-lg" />
+                      <Button size="icon" variant="destructive" className="absolute top-1 right-1 w-5 h-5 opacity-0 group-hover:opacity-100" onClick={() => removePhoto(index)}><X className="w-3 h-3" /></Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div custom={1} variants={cardVariants} initial="hidden" animate="visible">
+          <Card className="h-full rounded-xl shadow-md hover:shadow-lg transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+            <CardHeader className="text-center">
+              <div className="mx-auto w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mb-2">
+                <Mic className="w-8 h-8 text-purple-600"/>
               </div>
-            </div>
-          )}
+              <CardTitle>Record Audio</CardTitle>
+            </CardHeader>
+            <CardContent><VoiceRecorder onRecordingComplete={setVoiceRecordingUrl} /></CardContent>
+          </Card>
+        </motion.div>
+
+        <motion.div custom={2} variants={cardVariants} initial="hidden" animate="visible">
+          <Card className="h-full rounded-xl shadow-md hover:shadow-lg transition-all duration-300 ease-in-out transform hover:-translate-y-1">
+            <CardHeader className="text-center">
+              <div className="mx-auto w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mb-2">
+                <Type className="w-8 h-8 text-amber-600"/>
+              </div>
+              <CardTitle>Type Symptoms</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Textarea
+                placeholder="Describe your symptoms in detail..."
+                value={textSymptoms}
+                onChange={(e) => setTextSymptoms(e.target.value)}
+                rows={5}
+                className="w-full resize-none rounded-lg"
+              />
+            </CardContent>
+          </Card>
+        </motion.div>
+      </div>
+
+      {hasAnyInput && (
+        <div className="flex justify-end mt-8">
+          <Button size="lg" onClick={handleInitialAnalysis} disabled={isLoading} className="bg-blue-600 hover:bg-blue-700 text-white rounded-full px-10 py-6 text-lg shadow-lg">
+            {isLoading ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Processing...</> : <>Continue to Questions <ArrowRight className="w-5 h-5 ml-2" /></>}
+          </Button>
         </div>
-      )
-    },
-    {
-      id: 'voice',
-      icon: Mic,
-      color: 'purple',
-      title: 'Record Audio',
-      description: 'Speak your symptoms',
-      content: () => <VoiceRecorder onRecordingComplete={handleVoiceRecording} />
-    },
-    {
-      id: 'text',
-      icon: Type,
-      color: 'amber',
-      title: 'Type Symptoms',
-      description: 'Describe in detail',
-      content: () => (
-        <Textarea
-          placeholder="Describe your symptoms in detail... When did they start? How severe are they? Any relevant medical history?"
-          value={textSymptoms}
-          onChange={(e) => setTextSymptoms(e.target.value)}
-          rows={6}
-          className="w-full resize-none border-gray-200 focus:border-amber-400 rounded-xl"
-        />
-      )
-    }
-  ];
+      )}
+    </motion.div>
+  );
+
+  const renderStep2 = () => (
+    <motion.div 
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="space-y-8"
+    >
+      <div className="text-center">
+        <h1 className="text-3xl font-bold text-gray-900">Answer These Questions</h1>
+        <p className="text-gray-600 mt-2">Your answers will help the AI provide a more accurate analysis.</p>
+      </div>
+
+      {error && (
+        <Alert variant="destructive"><AlertCircle className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>
+      )}
+
+      <Card className="rounded-xl shadow-md">
+        <CardContent className="p-6 space-y-6">
+          {analysis?.follow_up_questions.map((q, index) => (
+            <motion.div 
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.1 }}
+              className="space-y-2"
+            >
+              <label htmlFor={`q-${index}`} className="font-medium text-gray-800">{`${index + 1}. ${q}`}</label>
+              <Input 
+                id={`q-${index}`} 
+                value={answers[index]} 
+                onChange={(e) => handleAnswerChange(index, e.target.value)} 
+                placeholder="Your answer..."
+                className="rounded-lg"
+              />
+            </motion.div>
+          ))}
+        </CardContent>
+      </Card>
+
+      <div className="flex justify-end mt-8">
+        <Button size="lg" onClick={handleSubmitAssessment} disabled={isLoading} className="bg-green-600 hover:bg-green-700 text-white rounded-full px-10 py-6 text-lg shadow-lg">
+          {isLoading ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" />Submitting...</> : <>Submit for Final Analysis <Send className="w-5 h-5 ml-2" /></>}
+        </Button>
+      </div>
+    </motion.div>
+  );
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50/50 to-white p-4 md:p-8">
-      <div className="max-w-5xl mx-auto space-y-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="flex items-center justify-between"
-        >
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">New Health Assessment</h1>
-            <p className="text-gray-600 mt-2">Choose how you'd like to share your symptoms</p>
+    <div className="min-h-screen bg-gray-100 p-4 md:p-8">
+      <div className="max-w-4xl mx-auto">
+        <div className="mb-8">
+          <Progress value={step === 1 ? 33 : 66} className="w-full" />
+          <div className="flex justify-between text-sm text-gray-500 mt-2">
+            <span>Symptom Input</span>
+            <span>AI Questions</span>
+            <span>Results</span>
           </div>
-          <Badge variant="outline" className="px-4 py-2 bg-white text-gray-700 border-gray-300">
-            Step 1 of 2
-          </Badge>
-        </motion.div>
-
-        {error && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <Alert variant="destructive" className="border-red-200">
-              <AlertCircle className="h-4 w-4" />
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          </motion.div>
-        )}
-
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
-          <Alert className="border-blue-200 bg-blue-50/50 backdrop-blur-sm">
-            <AlertCircle className="h-4 w-4 text-blue-600" />
-            <AlertDescription className="text-blue-800">
-              You can use multiple methods. More information leads to better analysis.
-            </AlertDescription>
-          </Alert>
-        </motion.div>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          {inputOptions.map((option, index) => {
-            const Icon = option.icon;
-            const isActive = inputMode === option.id;
-            const hasContent = 
-              (option.id === 'symptom_photo' && symptomPhotos.length > 0) ||
-              (option.id === 'lab_photo' && labReportPhotos.length > 0) ||
-              (option.id === 'voice' && voiceRecordingUrl) ||
-              (option.id === 'text' && textSymptoms);
-
-            return (
-              <motion.div
-                key={option.id}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 + index * 0.1 }}
-              >
-                <Card className={`cursor-pointer transition-all duration-300 border-2 ${
-                  isActive 
-                    ? `border-${option.color}-500 shadow-lg shadow-${option.color}-100` 
-                    : hasContent
-                    ? 'border-green-200 bg-green-50/30'
-                    : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-                }`}>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-3">
-                      <div className={`w-12 h-12 bg-${option.color}-100 rounded-xl flex items-center justify-center`}>
-                        <Icon className={`w-6 h-6 text-${option.color}-600`} />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span>{option.title}</span>
-                          {hasContent && !isActive && (
-                            <Badge variant="outline" className="bg-green-100 text-green-700 border-green-300">
-                              Added
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="text-sm font-normal text-gray-500">{option.description}</div>
-                      </div>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {isActive ? (
-                      option.content()
-                    ) : (
-                      <Button
-                        variant={hasContent ? "outline" : "outline"}
-                        className={`w-full ${hasContent ? 'border-green-300 text-green-700 bg-green-50' : ''}`}
-                        onClick={() => setInputMode(option.id)}
-                      >
-                        {hasContent ? 'Edit' : `Use ${option.title}`}
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              </motion.div>
-            );
-          })}
         </div>
-
-        {hasAnyInput && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-          >
-            <Card className="border-none shadow-lg bg-blue-600 text-white overflow-hidden">
-              <CardContent className="p-8">
-                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-                  <div className="text-center md:text-left">
-                    <h3 className="text-2xl font-bold mb-2">Ready for the Next Step?</h3>
-                    <p className="text-blue-100">Answer 10 quick questions to complete your assessment</p>
-                  </div>
-                  <Button
-                    size="lg"
-                    className="bg-white text-blue-600 hover:bg-blue-50 gap-2 px-8 py-6 text-base shadow-xl rounded-xl"
-                    onClick={handleContinue}
-                    disabled={uploading}
-                  >
-                    {uploading ? 'Processing...' : (
-                      <>
-                        Continue <ArrowRight className="w-5 h-5" />
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
+        {step === 1 ? renderStep1() : renderStep2()}
       </div>
     </div>
   );

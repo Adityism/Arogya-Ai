@@ -4,12 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { Activity, FileText, AlertCircle, CheckCircle, Clock, ArrowRight, Shield, Sparkles } from "lucide-react";
+import { Activity, FileText, AlertCircle, CheckCircle, Clock, ArrowRight, Sparkles, HelpCircle } from "lucide-react";
 import { Heart } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 
@@ -17,18 +14,8 @@ export default function Home() {
   const { user } = useAuth();
   const [assessments, setAssessments] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showConsentDialog, setShowConsentDialog] = useState(false);
-  const [consentChecks, setConsentChecks] = useState({
-    dataUsage: false,
-    notDiagnosis: false,
-    locationAccess: false
-  });
 
   useEffect(() => {
-    const consentGiven = localStorage.getItem("arogya_consent") === "true";
-    if (!consentGiven) {
-      setShowConsentDialog(true);
-    }
     loadAssessments();
   }, []);
 
@@ -41,13 +28,6 @@ export default function Home() {
       console.error("Error loading assessments:", error);
     }
     setLoading(false);
-  };
-
-  const handleConsentGiven = async () => {
-    if (Object.values(consentChecks).every(v => v)) {
-      localStorage.setItem("arogya_consent", "true");
-      setShowConsentDialog(false);
-    }
   };
 
   if (loading) {
@@ -66,6 +46,13 @@ export default function Home() {
   return (
     <main className="flex-1">
       <div className="max-w-7xl mx-auto px-8 py-12">
+                <div className="mb-8">
+          <h1 className="text-2xl font-semibold text-gray-800">
+            Hi, {user?.displayName?.split(' ')[0] || 'there'} 👋
+          </h1>
+          <p className="text-gray-500">Welcome to your health dashboard.</p>
+        </div>
+
         {/* Hero Section */}
         <div className="grid lg:grid-cols-2 gap-12 items-center mb-10">
           <div className="space-y-6">
@@ -80,14 +67,14 @@ export default function Home() {
             <p className="text-xl text-gray-600 leading-relaxed">
               Get instant AI-powered pre-diagnosis insights. Share symptoms through photos, voice, or text, and connect with local healthcare providers.
             </p>
-            <div className="flex gap-4 pt-4">
+            <div className="flex flex-col sm:flex-row gap-4 pt-4">
               <Link to="/newassessment">
-                <Button size="lg" className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-200 px-8 py-6 text-lg rounded-2xl">
+                <Button size="lg" className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-500/50 hover:shadow-blue-500/60 transition-all duration-300 ease-in-out px-8 py-4 text-lg rounded-full flex items-center justify-center">
                   Start Free Assessment <ArrowRight className="w-5 h-5 ml-2" />
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="px-8 py-6 text-lg rounded-2xl border-2">
-                How It Works
+              <Button size="lg" variant="outline" className="w-full sm:w-auto text-blue-700 border-blue-300 hover:bg-blue-50 hover:border-blue-400 transition-all duration-300 ease-in-out px-8 py-4 text-lg rounded-full flex items-center justify-center">
+                <HelpCircle className="w-5 h-5 mr-2" /> How It Works
               </Button>
             </div>
             {/* Stats Row */}
@@ -228,85 +215,6 @@ export default function Home() {
         )}
       </div>
 
-      {/* Consent Dialog */}
-      <Dialog open={showConsentDialog} onOpenChange={setShowConsentDialog}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-12 h-12 bg-blue-100 rounded-2xl flex items-center justify-center">
-                <Shield className="w-6 h-6 text-blue-600" />
-              </div>
-              <DialogTitle className="text-2xl">Privacy & Consent</DialogTitle>
-            </div>
-            <DialogDescription className="text-base text-gray-600">
-              Before using Arogya AI, please review and agree to the following terms:
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
-              <Checkbox 
-                id="dataUsage"
-                checked={consentChecks.dataUsage}
-                onCheckedChange={(checked) => setConsentChecks(prev => ({...prev, dataUsage: checked}))}
-                className="mt-1"
-              />
-              <div className="flex-1">
-                <Label htmlFor="dataUsage" className="text-base font-medium cursor-pointer text-gray-900">
-                  Data Usage Agreement
-                </Label>
-                <p className="text-sm text-gray-600 mt-1">
-                  I consent to Arogya AI securely processing my health data to provide pre-diagnosis insights.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 p-4 bg-amber-50 rounded-xl border border-amber-200">
-              <Checkbox 
-                id="notDiagnosis"
-                checked={consentChecks.notDiagnosis}
-                onCheckedChange={(checked) => setConsentChecks(prev => ({...prev, notDiagnosis: checked}))}
-                className="mt-1"
-              />
-              <div className="flex-1">
-                <Label htmlFor="notDiagnosis" className="text-base font-medium cursor-pointer text-gray-900">
-                  Not a Final Diagnosis
-                </Label>
-                <p className="text-sm text-gray-600 mt-1">
-                  I understand this provides informational pre-diagnosis only and is not a substitute for professional medical care.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-xl border border-gray-200">
-              <Checkbox 
-                id="locationAccess"
-                checked={consentChecks.locationAccess}
-                onCheckedChange={(checked) => setConsentChecks(prev => ({...prev, locationAccess: checked}))}
-                className="mt-1"
-              />
-              <div className="flex-1">
-                <Label htmlFor="locationAccess" className="text-base font-medium cursor-pointer text-gray-900">
-                  Location Access
-                </Label>
-                <p className="text-sm text-gray-600 mt-1">
-                  I allow location access to receive nearby healthcare provider recommendations.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button 
-              onClick={handleConsentGiven}
-              disabled={!Object.values(consentChecks).every(v => v)}
-              className="w-full bg-blue-600 hover:bg-blue-700 py-6 rounded-xl text-base"
-            >
-              I Agree - Continue to Arogya AI
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </main>
   );
 }

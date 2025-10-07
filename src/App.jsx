@@ -1,6 +1,7 @@
 
 
-import React from "react";
+import React, { useState, useEffect } from "react";
+import PrivacyConsentModal from "./PrivacyConsentModal";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Layout from "../Layout.jsx";
 import Home from "./pages/home.jsx";
@@ -14,6 +15,22 @@ import { AuthProvider } from "@/context/AuthContext";
 import PrivateRoute from "@/components/PrivateRoute";
 
 function App() {
+  const [consentGiven, setConsentGiven] = useState(false);
+
+  useEffect(() => {
+    const consent = localStorage.getItem("arogya_consent");
+    if (consent === "true") setConsentGiven(true);
+  }, []);
+
+  const handleAccept = () => {
+    localStorage.setItem("arogya_consent", "true");
+    setConsentGiven(true);
+  };
+
+  if (!consentGiven) {
+    return <PrivacyConsentModal open={!consentGiven} onAccept={handleAccept} />;
+  }
+
   return (
     <AuthProvider>
       <BrowserRouter>
